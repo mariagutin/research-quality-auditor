@@ -11,8 +11,10 @@ import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import Link from "next/link";
 import { authenticate, type AuthState } from "./actions";
+import { SIGNUP_RECEIVED_TITLE } from "@/lib/auth/signup-response";
 
 const initialState: AuthState = {};
 
@@ -38,9 +40,10 @@ export default function LoginForm() {
             {state.error}
           </Alert>
         )}
-        {state.message && (
-          <Alert severity="success" role="status">
-            {state.message}
+        {state.notice && (
+          <Alert severity="info" role="status">
+            <AlertTitle>{SIGNUP_RECEIVED_TITLE}</AlertTitle>
+            {state.notice}
           </Alert>
         )}
 

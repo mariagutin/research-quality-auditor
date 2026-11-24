@@ -11,8 +11,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { neutralizeSignup } from "@/lib/auth/signup-response";
 
-export type AuthState = { error?: string; message?: string };
+export type AuthState = { error?: string; notice?: string };
 
 export async function authenticate(
   _prevState: AuthState,
@@ -34,31 +35,17 @@ export async function authenticate(
     }
 
     const origin = (await headers()).get("origin") ?? "";
-    const { data, error } = await supabase.auth.signUp({
+    const result = await supabase.auth.signUp({
       email,
       password,
       options: { emailRedirectTo: `${origin}/auth/confirm` },
     });
 
-    if (error) {
-      return { error: error.message };
-    }
-
-    // With confirmation ON and the "prevent user enumeration" default, an
-    // already-registered email returns a user with an empty identities array
-    // and no new email is sent. Surface a helpful message instead of a false
-    // "check your email".
-    if (data.user && (data.user.identities?.length ?? 0) === 0) {
-      return {
-        error: "That email is already registered. Try logging in instead.",
-      };
-    }
-
-    return {
-      message:
-        `Account created. We sent a confirmation link to ${email}. ` +
-        "Open it to finish signing up, then come back and log in.",
-    };
+    // SEC-03: a new account and both already-registered responses return the
+    // same neutral notice, so the page never reveals whether an address exists.
+    // Other sign-up errors get an app-written message. (Actionable validation —
+    // missing fields, password length — is handled above, before sign-up.)
+    return neutralizeSignup(result);
   }
 
   // Default: log in an existing, confirmed account.
