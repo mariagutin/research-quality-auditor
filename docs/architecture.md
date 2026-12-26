@@ -122,9 +122,11 @@ to the database or the AI provider directly. Responsibilities:
   with the confirmed ID, identify the problem and ask the researcher to correct
   and re-upload (TR-05, TR-06).
 - **Quotation extraction.** Identify direct participant quotations in the report,
-  preserve their wording, and capture their listed participant IDs; flag a
-  missing ID as "Participant not specified"; exclude paraphrases and summaries
-  (TR-07).
+  preserve their wording, and capture their listed participant IDs. A quotation
+  with **no listed participant is not itself an issue**: if it is found verbatim in
+  any uploaded transcript it passes verification. `participant_mismatch` is reserved
+  for a quotation the report **explicitly credits to the wrong participant**. Exclude
+  paraphrases and summaries (TR-07, revised — see the capabilities note below).
 - **Comparison.** Compare each quotation against participant-labeled speech
   across all uploaded transcripts, checking wording and participant identity
   (TR-08).
@@ -159,13 +161,21 @@ to the database or the AI provider directly. Responsibilities:
 >   status, retry-without-re-upload, and never showing "No issues found" on a
 >   failed/incomplete check (TR-13/14, NFR-05); upload-time participant-label
 >   validation (TR-05/06).
-> - **Does not fully meet** — TR-07's **"Participant not specified"** flag (an
->   unstated id is treated as unattributed, not flagged); and the wording check is
->   **lexical, not semantic**, with extraction limited to **straight double-quoted**
->   spans — so paraphrases outside quotes, smart/curly quotes, and meaning-level
->   differences are not caught. Closing those gaps is a quality improvement (which an
->   AI assist could provide); it is not strictly required by the literal
->   requirements above.
+> - **By deliberate decision (TR-07, revised)** — a quotation with **no listed
+>   participant is not flagged**. An unattributed quote that appears verbatim in any
+>   transcript passes as `no_issues`; only an explicit credit to the wrong participant
+>   yields `participant_mismatch`. The checker therefore **actively generates three
+>   issue types**: `participant_mismatch`, `wording_mismatch`, and `quote_not_found`
+>   (`lib/reviews/run-check.ts`). `participant_not_specified` is a **legacy value still
+>   permitted by the database `CHECK` constraint** (and retained as a UI label
+>   fallback) but **never produced** by `analyzeReport`; it reflects the original TR-07
+>   flag that this revision retires. The constraint and fallback are kept for
+>   compatibility with any pre-existing records.
+> - **Does not fully meet** — the wording check is **lexical, not semantic**, with
+>   extraction limited to **straight double-quoted** spans — so paraphrases outside
+>   quotes, smart/curly quotes, and meaning-level differences are not caught. Closing
+>   those gaps is a quality improvement (which an AI assist could provide); it is not
+>   strictly required by the literal requirements above.
 
 Credentials and AI API keys live only on the server and are kept out of browser
 code, the public repository, and user-facing errors (NFR-01). Full reports,
