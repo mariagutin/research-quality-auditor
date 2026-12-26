@@ -81,6 +81,39 @@ function check(name: string, cond: boolean, extra = "") {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Scenario 3 — unattributed quotation with an exact match (TR-07, revised).
+// Given the report states a quotation and credits NO participant, and that exact
+// quotation appears verbatim in a participant transcript, When the check runs, Then
+// it PASSES as no_issues (missing attribution is not an issue) and records the
+// matching transcript evidence — never a participant_not_specified (a legacy value
+// the checker must never emit) and never a participant_mismatch (nothing is credited).
+// ---------------------------------------------------------------------------
+{
+  const res = analyzeReport({
+    reportDocumentId: "report-doc",
+    reportText: 'The report simply states, "the dashboard saved me time."',
+    transcripts: [
+      { documentId: "t-p05", participantId: "P05", text: "P05: the dashboard saved me time.\n" },
+    ],
+  });
+  const q = res[0];
+  check("S3: exactly one quotation", res.length === 1, JSON.stringify(res));
+  check("S3: no participant was credited", q?.listed_participant_id === null, JSON.stringify(q));
+  check("S3: passes as no_issues", q?.checking_result === "no_issues", JSON.stringify(q));
+  check("S3: zero issues recorded (not flagged)", (q?.issues?.length ?? 0) === 0, JSON.stringify(q));
+  check(
+    "S3: never emits participant_not_specified or participant_mismatch",
+    !(q?.issues ?? []).some((i) => i.issue_type === "participant_not_specified" || i.issue_type === "participant_mismatch"),
+    JSON.stringify(q),
+  );
+  check(
+    "S3: records the matching transcript evidence",
+    q?.matched_document_id === "t-p05" && q?.matched_excerpt === "P05: the dashboard saved me time.",
+    JSON.stringify(q),
+  );
+}
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);
